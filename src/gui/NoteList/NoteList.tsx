@@ -19,6 +19,7 @@ import {
   FaRightToBracket,
 } from "react-icons/fa6";
 import useSelectedNote from "../hooks/useSelectedNote";
+import useDateFormat from "../hooks/useDateFormat";
 
 const ButtonBarContainer = styled.div`
   display: flex;
@@ -66,6 +67,7 @@ export interface NoteListProps {
 
 function NoteList(props: NoteListProps) {
   const controlHeld = useControlHeld();
+  const dateFormat = useDateFormat();
   const currentDate = props.currentDate.clone();
   const {
     onNextDayClick,
@@ -152,7 +154,7 @@ function NoteList(props: NoteListProps) {
               <FaChevronLeft />
             )}
           </Button>
-          <NoteListDate>{currentDate.format("MMM D, YYYY")}</NoteListDate>
+          <NoteListDate>{currentDate.format(dateFormat)}</NoteListDate>
           <Button
             onClick={controlHeld ? onNextNoteDayClick : onNextDayClick}
             aria-label="note-list-next"
