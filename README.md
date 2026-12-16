@@ -22,6 +22,7 @@ This plugin for [Joplin](https://joplinapp.org/) adds a simple calendar which al
 ## 🗒️ Notes List
 
 - The notes list shows notes created on the specified date.
+- The date above the notes list uses your Joplin date format (Tools > Options > General).
 - The notes list can show notes updated on the specified date.
   - This must be enabled in the settings.
 - The notes list can show notes related to the specified date. These are notes that have the date in the title of the note.
