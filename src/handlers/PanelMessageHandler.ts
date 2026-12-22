@@ -22,6 +22,7 @@ import { GetNearestDayWithNoteResponse } from "@constants/GetNearestDayWithNote"
 import { uniqBy } from "lodash";
 import { triggerAllSettingsCallbacks } from "../settings";
 import { buildSearchConstraints } from "./search/SearchConstraints";
+import { getDateFormat } from "./GlobalSettings";
 
 async function openNote(id: string) {
   joplin.commands.execute("openNote", id);
@@ -228,6 +229,10 @@ async function handlePanelMessage(message) {
 
     case MsgType.TriggerAllSettingsCallbacks: {
       return await triggerAllSettingsCallbacks();
+    }
+
+    case MsgType.GetDateFormat: {
+      return await getDateFormat();
     }
 
     default: {

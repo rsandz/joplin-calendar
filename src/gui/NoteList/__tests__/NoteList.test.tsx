@@ -66,6 +66,30 @@ describe("NoteList", () => {
     await waitFor(() => expect(screen.getByText("Test Title")).toBeDefined());
   });
 
+  it("shows the date in the default format if Joplin's format is unavailable", async () => {
+    const date = moment("2023-05-29", "YYYY-MM-DD");
+    render(wrapper(<NoteList currentDate={date} />));
+    await waitFor(() =>
+      expect(screen.getByText("May 29, 2023")).toBeInTheDocument()
+    );
+  });
+
+  it("shows the date in Joplin's date format", async () => {
+    const defaultImplementation = postMessageMock.getMockImplementation();
+    postMessageMock.mockImplementation((payload) => {
+      if (payload.type === MsgType.GetDateFormat) {
+        return Promise.resolve("DD/MM/YYYY");
+      }
+      return defaultImplementation(payload);
+    });
+
+    const date = moment("2023-05-29", "YYYY-MM-DD");
+    render(wrapper(<NoteList currentDate={date} />));
+    await waitFor(() =>
+      expect(screen.getByText("29/05/2023")).toBeInTheDocument()
+    );
+  });
+
   it("shows no notes found if no notes returned", async () => {
     postMessageMock.mockReturnValue([]);
     render(wrapper(<NoteList currentDate={moment()} />));
