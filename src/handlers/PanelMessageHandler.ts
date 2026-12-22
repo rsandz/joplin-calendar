@@ -19,12 +19,22 @@ import {
 import NoteSearchTypes from "@constants/NoteSearchTypes";
 import MonthStatistics from "@constants/MonthStatistics";
 import { GetNearestDayWithNoteResponse } from "@constants/GetNearestDayWithNote";
+import SelectedNote from "@constants/SelectedNote";
 import { uniqBy } from "lodash";
 import { triggerAllSettingsCallbacks } from "../settings";
 import { buildSearchConstraints } from "./search/SearchConstraints";
 
 async function openNote(id: string) {
   joplin.commands.execute("openNote", id);
+}
+
+/**
+ * Joplin returns the whole selected note, including its body. The panel only
+ * needs to know which note and notebook are selected, so only send those.
+ */
+async function handleGetSelectedNote(): Promise<SelectedNote | null> {
+  const note = await joplin.workspace.selectedNote();
+  return note ? { id: note.id, parent_id: note.parent_id } : null;
 }
 
 async function handleGetNotes(message) {
@@ -215,7 +225,7 @@ async function handlePanelMessage(message) {
     }
 
     case MsgType.GetSelectedNote: {
-      return await joplin.workspace.selectedNote();
+      return await handleGetSelectedNote();
     }
 
     case MsgType.GetMonthStatistics: {
