@@ -109,4 +109,19 @@ describe("SearchQuery", () => {
       fields: expectedFields,
     });
   });
+
+  it.each([
+    ['12" records', 'testQuery notebook:"12* records"'],
+    ['Team" notebook:"*', 'testQuery notebook:"Team* notebook:**"'],
+  ])(
+    "keeps quotes in notebook title %s inside the filter",
+    (title, expected) => {
+      const query = buildSearchQuery({
+        query: testQuery,
+        searchConstraints: { notebook: title },
+      });
+
+      expect(query.query).toBe(expected);
+    }
+  );
 });
