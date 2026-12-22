@@ -52,6 +52,18 @@ describe("Get Month Statistics", () => {
     });
   });
 
+  it("returns no statistics for an invalid date", async () => {
+    const mockNoteForDayRetriever = jest.fn();
+
+    const result = await getMonthStatistics(
+      moment.invalid(),
+      mockNoteForDayRetriever
+    );
+
+    expect(result.notesPerDay).toStrictEqual({});
+    expect(mockNoteForDayRetriever).not.toHaveBeenCalled();
+  });
+
   it("uses mm/dd/yyyy format for notes per day", async () => {
     const mockNoteForDayRetriever = jest.fn();
     mockNoteForDayRetriever.mockResolvedValue([]);

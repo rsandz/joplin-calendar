@@ -25,6 +25,12 @@ export async function getMonthStatistics(
   noteForDayRetriever: NoteForDayRetriever,
   searchConstraints?: SearchConstraints
 ): Promise<MonthStatistics> {
+  // Comparisons with an invalid date are always false, so the loop below would
+  // never end.
+  if (!date.isValid()) {
+    return { notesPerDay: {} };
+  }
+
   const dateWithNoTime = date.startOf("day");
   const fromDate = dateWithNoTime.clone().startOf("month");
   const workingDate = fromDate.clone();
