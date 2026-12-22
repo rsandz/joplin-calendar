@@ -11,10 +11,10 @@ const crypto = require("crypto");
 const fs = require("fs-extra");
 const chalk = require("chalk");
 const CopyPlugin = require("copy-webpack-plugin");
-const WebpackOnBuildPlugin = require("on-build-webpack");
 const tar = require("tar");
 const glob = require("glob");
 const execSync = require("child_process").execSync;
+const { builtinModules } = require("module");
 
 const rootDir = path.resolve(__dirname);
 const userConfigFilename = "./plugin.config.json";
@@ -46,6 +46,14 @@ const allPossibleCategories = [
   "files",
   "personal knowledge management",
 ];
+
+// Webpack 5 doesn't polyfill built-in Node modules and warns when they are
+// required. Plugins run in Electron's Node environment, so no polyfill is needed.
+const moduleFallback = {};
+for (const moduleName of builtinModules) {
+  moduleFallback[moduleName] = false;
+}
+
 const manifest = readManifest(manifestPath);
 const pluginArchiveFilePath = path.resolve(publishDir, `${manifest.id}.jpl`);
 const pluginInfoFilePath = path.resolve(publishDir, `${manifest.id}.json`);
@@ -196,6 +204,7 @@ const pluginConfig = Object.assign({}, baseConfig, {
       api: path.resolve(__dirname, "api"),
       "@constants": path.resolve(__dirname, "src", "constants"),
     },
+    fallback: moduleFallback,
     // JSON files can also be required from scripts so we include this.
     // https://github.com/joplin/plugin-bibtex/pull/2
     extensions: [".js", ".tsx", ".ts", ".json"],
@@ -231,6 +240,7 @@ const extraScriptConfig = Object.assign({}, baseConfig, {
       api: path.resolve(__dirname, "api"),
       "@constants": path.resolve(__dirname, "src", "constants"),
     },
+    fallback: moduleFallback,
     extensions: [".js", ".tsx", ".ts", ".json"],
   },
 });
@@ -238,11 +248,25 @@ const extraScriptConfig = Object.assign({}, baseConfig, {
 const createArchiveConfig = {
   stats: "errors-only",
   entry: "./dist/index.js",
+  resolve: {
+    fallback: moduleFallback,
+  },
   output: {
     filename: "index.js",
     path: publishDir,
   },
-  plugins: [new WebpackOnBuildPlugin(onBuildCompleted)],
+  // This output is deleted below. Minimizing it would also leave an extracted
+  // license file in the publish directory, which npm would then publish.
+  optimization: {
+    minimize: false,
+  },
+  plugins: [
+    {
+      apply(compiler) {
+        compiler.hooks.done.tap("archiveOnBuildListener", onBuildCompleted);
+      },
+    },
+  ],
 };
 
 function resolveExtraScriptPath(name) {
@@ -283,14 +307,11 @@ function buildExtraScriptConfigs(userConfig) {
   return output;
 }
 
-function main(processArgv) {
-  const yargs = require("yargs/yargs");
-  const argv = yargs(processArgv).argv;
-
-  const configName = argv["joplin-plugin-config"];
+function main(env) {
+  const configName = env["joplin-plugin-config"];
   if (!configName)
     throw new Error(
-      "A config file must be specified via the --joplin-plugin-config flag"
+      "A config file must be specified via the --env joplin-plugin-config flag"
     );
 
   // Webpack configurations run in parallel, while we need them to run in
@@ -328,19 +349,21 @@ function main(processArgv) {
   return configs[configName];
 }
 
-let exportedConfigs = [];
+module.exports = (env) => {
+  let exportedConfigs = [];
 
-try {
-  exportedConfigs = main(process.argv);
-} catch (error) {
-  console.error(chalk.red(error.message));
-  process.exit(1);
-}
+  try {
+    exportedConfigs = main(env);
+  } catch (error) {
+    console.error(chalk.red(error.message));
+    process.exit(1);
+  }
 
-if (!exportedConfigs.length) {
-  // Nothing to do - for example where there are no external scripts to
-  // compile.
-  process.exit(0);
-}
+  if (!exportedConfigs.length) {
+    // Nothing to do - for example where there are no external scripts to
+    // compile.
+    process.exit(0);
+  }
 
-module.exports = exportedConfigs;
+  return exportedConfigs;
+};
