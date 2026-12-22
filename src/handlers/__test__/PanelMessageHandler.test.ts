@@ -29,6 +29,9 @@ jest.mock(
     settings: {
       value: jest.fn(),
     },
+    workspace: {
+      selectedNote: jest.fn(),
+    },
   }),
   { virtual: true }
 );
@@ -229,6 +232,27 @@ describe("PanelMessageHandler", () => {
       date: currentDate,
       note: mockNote1,
     });
+  });
+
+  it("only returns the ids of the selected note", async () => {
+    mockedJoplin.workspace.selectedNote.mockResolvedValue({
+      id: "TestId",
+      parent_id: "TestNoteBook",
+      title: "TestTitle",
+      body: "TestBody",
+    });
+
+    const result = await handlePanelMessage({ type: MsgType.GetSelectedNote });
+
+    expect(result).toStrictEqual({ id: "TestId", parent_id: "TestNoteBook" });
+  });
+
+  it("handles get selected note when no note is selected", async () => {
+    mockedJoplin.workspace.selectedNote.mockResolvedValue(undefined);
+
+    const result = await handlePanelMessage({ type: MsgType.GetSelectedNote });
+
+    expect(result).toBeNull();
   });
 
   it("handles trigger all settings callback", () => {
