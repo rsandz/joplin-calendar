@@ -2,7 +2,6 @@ import Note from "@constants/Note";
 import MsgType from "@constants/messageTypes";
 import { useQuery } from "@tanstack/react-query";
 import useWebviewApiOnMessage from "./useWebViewApiOnMessage";
-import { boolean } from "yargs";
 
 function useSelectedNote() {
   const { data, refetch } = useQuery<Note>({
